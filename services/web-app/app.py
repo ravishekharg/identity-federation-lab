@@ -42,6 +42,9 @@ def b64url(raw: bytes) -> str:
 
 
 def pkce_pair():
+    # PKCE: we keep a random secret (verifier) and send only its SHA-256 hash (challenge) with the login redirect.
+    # At the token exchange we reveal the verifier. Someone who steals the authorization code from the redirect
+    # can't redeem it, because they don't have the verifier.
     verifier = b64url(secrets.token_bytes(32))                      # 43 chars (RFC 7636)
     challenge = b64url(hashlib.sha256(verifier.encode()).digest())  # S256
     return verifier, challenge
@@ -59,6 +62,8 @@ def index():
 
 @app.get("/login")
 def login():
+    # state: comes back on the redirect and must match -> stops CSRF (an attacker pushing their own login result).
+    # nonce: comes back INSIDE the signed ID token -> stops replay of an old ID token.
     state, nonce = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
     verifier, challenge = pkce_pair()
     PENDING[state] = {"verifier": verifier, "nonce": nonce, "created": time.time()}
@@ -86,6 +91,8 @@ def callback():
     if r.status_code != 200:
         abort(502, f"token exchange failed: {r.text}")
     tokens = r.json()
+    # Validate the ID token ourselves even though it came straight from the IdP over TLS: signature via the IdP's
+    # published keys (JWKS), issuer, audience = this client, expiry (30 s leeway for clock skew), then the nonce.
     id_claims = jwt.decode(
         tokens["id_token"], jwks.get_signing_key_from_jwt(tokens["id_token"]).key,
         algorithms=["RS256"], audience=CLIENT_ID, issuer=PUBLIC, leeway=30,

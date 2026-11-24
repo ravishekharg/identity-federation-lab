@@ -38,7 +38,7 @@ employer.
 it expires. The API asks the IdP on writes, where the risk is, and accepts up to one token lifetime (5 minutes)
 of staleness on reads, so the IdP isn't a dependency of every request (`INTROSPECT=all` changes that). If the
 IdP can't answer, a write is refused, never allowed. Details:
-[`docs/architecture.md`](docs/architecture.md#3-revocation-the-gap-stateless-tokens-leave).
+[`docs/architecture.md`](docs/architecture.md#3-revocation-the-gap-stateless-tokens-leave). Code walkthrough for explaining it: [`docs/code-walkthrough.md`](docs/code-walkthrough.md).
 
 Plus 24 offline unit tests (`tests/unit`) of the API's token checks (wrong key, audience, issuer,
 expiry, leeway, `alg=none`, HS256 confusion, introspection on writes, IdP unreachable) and the SAML validator (forged, wrong signer, unsigned,

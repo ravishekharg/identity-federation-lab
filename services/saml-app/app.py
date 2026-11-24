@@ -81,6 +81,9 @@ def parse_time(value: str) -> float:
 def validate_response(saml_response_b64: str, cert: str, now: float = None) -> dict:
     """Return {user, roles, attributes} or raise Rejected. Pure apart from REQUESTS/USED."""
     now = time.time() if now is None else now
+    # Order of checks: 1. parse safely (no XXE)  2. envelope: Success status, our Destination, exactly one assertion
+    # 3. XML signature, then use ONLY the signed element  4. InResponseTo = a request we sent
+    # 5. time window + audience  6. recipient  7. replay  8. read attributes
     try:
         root = etree.fromstring(base64.b64decode(saml_response_b64), PARSER)
     except Exception:

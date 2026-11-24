@@ -34,6 +34,8 @@ ORDERS = [{"id": 1, "item": "laptop", "by": "seed"}]
 
 
 def signing_key(token: str):
+    # The token header names its key id (kid); we look that kid up in the IdP's JWKS. The algorithm is NOT taken
+    # from the token (see validate): that blocks the classic "alg: none" / HS256-with-public-key attacks.
     return jwks.get_signing_key_from_jwt(token).key
 
 
